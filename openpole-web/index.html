@@ -26,29 +26,12 @@
       background: #000;
     }
 
-    #status {
-      position: fixed;
-      left: 16px;
-      bottom: 16px;
-      z-index: 10;
-      max-width: min(520px, calc(100vw - 32px));
-      padding: 10px 14px;
-      border-radius: 14px;
-      background: rgba(7, 12, 18, 0.8);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: #d8e4ec;
-      font-size: 14px;
-      line-height: 1.4;
-      backdrop-filter: blur(8px);
-    }
   </style>
 </head>
 <body>
   <div id="dos"></div>
-  <div id="status">Загрузка игры...</div>
 
   <script>
-    const statusNode = document.getElementById("status");
     const dosRoot = document.getElementById("dos");
     const gameFiles = [
       "OPENPOLE.EXE",
@@ -57,15 +40,10 @@
       "POLE.OVL",
     ];
 
-    function setStatus(message) {
-      statusNode.textContent = message;
-    }
-
     async function loadGameFiles() {
       const initFs = [];
 
       for (const fileName of gameFiles) {
-        setStatus(`Загрузка ${fileName}...`);
         const response = await fetch(`./game/${fileName}`, { cache: "no-store" });
 
         if (!response.ok) {
@@ -85,7 +63,6 @@
     async function boot() {
       try {
         const initFs = await loadGameFiles();
-        setStatus("Игра запускается. Кликните в окно и держите раскладку EN.");
 
         Dos(dosRoot, {
           dosboxConf: `
@@ -106,14 +83,9 @@ c:
 OPENPOLE.EXE
           `,
           initFs,
-          onEvent: (event) => {
-            if (event === "ci-ready") {
-              setStatus("Игра запущена. Кликните в окно и играйте.");
-            }
-          },
         });
       } catch (error) {
-        setStatus(`Ошибка запуска: ${error.message}`);
+        console.error("OpenPole boot error:", error);
       }
     }
 
