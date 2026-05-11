@@ -68,6 +68,8 @@
           style: "none",
           autoStart: true,
           kiosk: true,
+          backend: "dosboxX",
+          backendLocked: true,
           noCloud: true,
           noNetworking: true,
           noSideBar: true,
@@ -78,6 +80,8 @@
           dosboxConf: `
 [dosbox]
 memsize=16
+startbanner=false
+fastbioslogo=true
 
 [cpu]
 cycles=fixed 3000
@@ -89,7 +93,6 @@ prebuffer=25
 
 [autoexec]
 @echo off
-cls
 mount c .
 c:
 OPENPOLE.EXE
