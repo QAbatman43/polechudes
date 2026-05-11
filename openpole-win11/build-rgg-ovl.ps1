@@ -3,25 +3,60 @@ $ErrorActionPreference = "Stop"
 $outputPath = Join-Path $PSScriptRoot "POLE.OVL"
 $backupPath = Join-Path $PSScriptRoot "POLE.OVL.bak"
 $sourcePath = Join-Path $PSScriptRoot "RGG-WORDS.txt"
+$themePrefix = "[THEME]"
 
 $enc = [System.Text.Encoding]::GetEncoding(866)
+$sourceLines = Get-Content -LiteralPath $sourcePath -Encoding UTF8
 
-$lines = Get-Content -LiteralPath $sourcePath -Encoding UTF8 |
-    ForEach-Object { $_.Trim() } |
-    Where-Object { $_ -ne "" }
+function Normalize-GameText {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Text
+    )
 
-if ($lines.Count -lt 2) {
-    throw "RGG-WORDS.txt must contain a theme line and at least one word."
+    $normalized = $Text.Trim()
+    $normalized = $normalized.Replace([string][char]0x0401, [string][char]0x0415)
+    $normalized = $normalized.Replace([string][char]0x0451, [string][char]0x0435)
+    $normalized = $normalized.Replace([string][char]0x2019, "")
+    $normalized = $normalized.Replace("'", "")
+    return $normalized
 }
 
-$themeLine = $lines[0]
-$theme = if ($themeLine.Contains(":")) {
-    $themeLine.Split(":", 2)[1].Trim()
-} else {
-    $themeLine
+function Test-UpperRussianWord {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Text
+    )
+
+    foreach ($ch in $Text.ToCharArray()) {
+        $code = [int][char]$ch
+        if ($code -lt 0x0410 -or $code -gt 0x042F) {
+            return $false
+        }
+    }
+
+    return $true
 }
 
-$words = @($lines | Select-Object -Skip 1)
+function Test-UpperRussianTheme {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Text
+    )
+
+    foreach ($ch in $Text.ToCharArray()) {
+        $code = [int][char]$ch
+        if ($code -eq 0x20) {
+            continue
+        }
+
+        if ($code -lt 0x0410 -or $code -gt 0x042F) {
+            return $false
+        }
+    }
+
+    return $true
+}
 
 function New-PascalRecord {
     param(
@@ -29,8 +64,7 @@ function New-PascalRecord {
         [string] $Text
     )
 
-    $upper = $Text.ToUpperInvariant()
-    $bytes = $enc.GetBytes($upper)
+    $bytes = $enc.GetBytes($Text)
 
     if ($bytes.Length -gt 20) {
         throw "String is too long for POLE.OVL record: $Text"
@@ -41,6 +75,7 @@ function New-PascalRecord {
     for ($i = 0; $i -lt $bytes.Length; $i++) {
         $record[$i + 1] = [byte](($bytes[$i] + 0x20) -band 0xFF)
     }
+
     return $record
 }
 
@@ -62,20 +97,80 @@ function New-CountRecord {
     return $record
 }
 
+$entries = New-Object System.Collections.Generic.List[object]
+$normalizedChanges = New-Object System.Collections.Generic.List[string]
+$currentTheme = $null
+
+foreach ($rawLine in $sourceLines) {
+    $line = $rawLine.Trim()
+    if ($line -eq "") {
+        continue
+    }
+
+    if ($line.StartsWith($themePrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+        $themeRaw = $line.Substring($themePrefix.Length).Trim()
+        $themeNormalized = Normalize-GameText $themeRaw
+        $themeUpper = $themeNormalized.ToUpperInvariant()
+
+        if ($themeUpper.Length -gt 20) {
+            throw "Theme is too long for POLE.OVL: $themeRaw"
+        }
+
+        if (-not (Test-UpperRussianTheme $themeUpper)) {
+            throw "Theme contains unsupported characters: $themeRaw"
+        }
+
+        if ($themeRaw -ne $themeNormalized) {
+            $normalizedChanges.Add("Theme: $themeRaw -> $themeNormalized") | Out-Null
+        }
+
+        $currentTheme = $themeUpper
+        continue
+    }
+
+    if ($null -eq $currentTheme) {
+        throw "Each word block must start with [THEME] ..."
+    }
+
+    $wordNormalized = Normalize-GameText $line
+    $wordUpper = $wordNormalized.ToUpperInvariant()
+
+    if ($wordUpper.Length -gt 20) {
+        throw "Word is too long for POLE.OVL: $line"
+    }
+
+    if (-not (Test-UpperRussianWord $wordUpper)) {
+        throw "Word contains unsupported characters: $line"
+    }
+
+    if ($line -ne $wordNormalized) {
+        $normalizedChanges.Add("Word: $line -> $wordNormalized") | Out-Null
+    }
+
+    $entries.Add([pscustomobject]@{
+        Theme = $currentTheme
+        Word  = $wordUpper
+    }) | Out-Null
+}
+
+if ($entries.Count -eq 0) {
+    throw "RGG-WORDS.txt does not contain any entries."
+}
+
 if ((Test-Path $outputPath) -and -not (Test-Path $backupPath)) {
     Copy-Item -LiteralPath $outputPath -Destination $backupPath
 }
 
 $records = New-Object System.Collections.Generic.List[byte]
-foreach ($b in (New-CountRecord ([string]$words.Count))) {
+foreach ($b in (New-CountRecord ([string]$entries.Count))) {
     [void] $records.Add($b)
 }
 
-foreach ($word in $words) {
-    foreach ($b in (New-PascalRecord $word)) {
+foreach ($entry in $entries) {
+    foreach ($b in (New-PascalRecord $entry.Word)) {
         [void] $records.Add($b)
     }
-    foreach ($b in (New-PascalRecord $theme)) {
+    foreach ($b in (New-PascalRecord $entry.Theme)) {
         [void] $records.Add($b)
     }
 }
@@ -83,5 +178,10 @@ foreach ($word in $words) {
 [System.IO.File]::WriteAllBytes($outputPath, $records.ToArray())
 
 Write-Host "Wrote $outputPath"
-Write-Host "Theme: $theme"
-Write-Host "Words: $($words.Count)"
+Write-Host "Themes: $((($entries | Select-Object -ExpandProperty Theme) | Sort-Object -Unique).Count)"
+Write-Host "Words: $($entries.Count)"
+
+if ($normalizedChanges.Count -gt 0) {
+    Write-Host "Normalized entries:"
+    $normalizedChanges | Sort-Object -Unique | ForEach-Object { Write-Host " - $_" }
+}
