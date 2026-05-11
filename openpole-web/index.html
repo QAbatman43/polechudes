@@ -65,6 +65,11 @@
         const initFs = await loadGameFiles();
 
         Dos(dosRoot, {
+          style: "none",
+          noCloud: true,
+          noNetworking: true,
+          noSideBar: true,
+          noSocialLinks: true,
           dosboxConf: `
 [dosbox]
 memsize=16
