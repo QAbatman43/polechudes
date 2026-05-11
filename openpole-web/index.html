@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenPole Web</title>
+  <link rel="stylesheet" href="https://v8.js-dos.com/latest/js-dos.css">
+  <script src="https://v8.js-dos.com/latest/js-dos.js"></script>
+  <style>
+    :root {
+      --bg: #0f141a;
+      --panel: rgba(19, 29, 41, 0.92);
+      --panel-strong: rgba(10, 19, 28, 0.96);
+      --text: #eef3d2;
+      --muted: #a9b08d;
+      --gold: #f0d54f;
+      --gold-deep: #bf9b20;
+      --cyan: #71dbe7;
+      --line: rgba(255, 255, 255, 0.1);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      font-family: "Trebuchet MS", Verdana, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(113, 219, 231, 0.12), transparent 30%),
+        radial-gradient(circle at top right, rgba(240, 213, 79, 0.18), transparent 28%),
+        linear-gradient(180deg, #142133 0%, #0b1016 100%);
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+      gap: 24px;
+      padding: 24px;
+    }
+
+    .sidebar,
+    .stage {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .sidebar {
+      background: linear-gradient(180deg, rgba(34, 50, 68, 0.95), var(--panel-strong));
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage {
+      position: relative;
+      background:
+        linear-gradient(180deg, rgba(31, 46, 67, 0.98), rgba(12, 18, 27, 0.98));
+      min-height: 78vh;
+    }
+
+    .hero {
+      padding: 28px 28px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(240, 213, 79, 0.12);
+      color: var(--gold);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 16px 0 10px;
+      font-size: clamp(30px, 4vw, 42px);
+      line-height: 0.95;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .section {
+      padding: 22px 28px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section:last-child {
+      border-bottom: 0;
+    }
+
+    .status {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--cyan);
+      line-height: 1.4;
+      min-height: 74px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 14px;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      padding: 13px 18px;
+      transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
+    }
+
+    button:hover:enabled {
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      cursor: wait;
+      opacity: 0.7;
+    }
+
+    .primary {
+      background: linear-gradient(180deg, #ffde62, #dcae24);
+      color: #1d1603;
+      box-shadow: 0 10px 24px rgba(220, 174, 36, 0.25);
+    }
+
+    .secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .tips,
+    .files {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .files code,
+    .tip-strong {
+      color: var(--text);
+    }
+
+    .viewer {
+      position: absolute;
+      inset: 0;
+      padding: 18px;
+    }
+
+    #dos {
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #040608;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 18px;
+      pointer-events: none;
+      border-radius: 18px;
+      border: 1px dashed rgba(255, 255, 255, 0.15);
+      opacity: 0.55;
+      transition: opacity 200ms ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+    }
+
+    @media (max-width: 960px) {
+      body {
+        grid-template-columns: 1fr;
+      }
+
+      .stage {
+        min-height: 64vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="hero">
+      <div class="eyebrow">Web DOS Build</div>
+      <h1>Поле Чудес</h1>
+      <p class="subtitle">
+        Браузерная обертка над вашей текущей DOS-версией через js-dos, без изменений логики игры.
+      </p>
+    </div>
+
+    <section class="section">
+      <div id="status" class="status">Готово к запуску. Нажмите «Запустить в браузере».</div>
+      <div class="actions">
+        <button id="startButton" class="primary" type="button">Запустить в браузере</button>
+        <button id="reloadButton" class="secondary" type="button">Перезагрузить страницу</button>
+      </div>
+    </section>
+
+    <section class="section">
+      <ol class="tips">
+        <li>Запускайте сайт через <span class="tip-strong">http://localhost</span>, а не через <span class="tip-strong">file://</span>.</li>
+        <li>После старта кликните в окно игры и держите раскладку <span class="tip-strong">EN</span>.</li>
+        <li>Если обновите словарь в DOS-папке, запустите <span class="tip-strong">sync-from-win11.bat</span>.</li>
+      </ol>
+    </section>
+
+    <section class="section">
+      <ul class="files">
+        <li><code>game/OPENPOLE.EXE</code></li>
+        <li><code>game/POLE.LIB</code></li>
+        <li><code>game/POLE.FNT</code></li>
+        <li><code>game/POLE.OVL</code></li>
+      </ul>
+    </section>
+  </aside>
+
+  <main class="stage">
+    <div class="viewer">
+      <div id="dos"></div>
+      <div id="overlay" class="overlay"></div>
+    </div>
+  </main>
+
+  <script>
+    const gameFiles = [
+      "OPENPOLE.EXE",
+      "POLE.LIB",
+      "POLE.FNT",
+      "POLE.OVL",
+    ];
+
+    const statusNode = document.getElementById("status");
+    const startButton = document.getElementById("startButton");
+    const reloadButton = document.getElementById("reloadButton");
+    const overlay = document.getElementById("overlay");
+    const dosRoot = document.getElementById("dos");
+
+    let started = false;
+
+    function setStatus(message) {
+      statusNode.textContent = message;
+    }
+
+    async function loadGameFiles() {
+      const initFs = [];
+
+      for (const fileName of gameFiles) {
+        setStatus(`Загрузка ${fileName}...`);
+        const response = await fetch(`./game/${fileName}`, { cache: "no-store" });
+
+        if (!response.ok) {
+          throw new Error(`Не удалось загрузить ${fileName}: HTTP ${response.status}`);
+        }
+
+        const buffer = await response.arrayBuffer();
+        initFs.push({
+          path: fileName,
+          contents: new Uint8Array(buffer),
+        });
+      }
+
+      return initFs;
+    }
+
+    async function startGame() {
+      if (started) {
+        return;
+      }
+
+      started = true;
+      startButton.disabled = true;
+      overlay.classList.add("hidden");
+
+      try {
+        const initFs = await loadGameFiles();
+        setStatus("Запуск DOS-сессии...");
+
+        Dos(dosRoot, {
+          dosboxConf: `
+[dosbox]
+memsize=16
+
+[cpu]
+cycles=max
+
+[mixer]
+rate=22050
+blocksize=2048
+prebuffer=25
+
+[autoexec]
+mount c .
+c:
+OPENPOLE.EXE
+          `,
+          initFs,
+          onEvent: (event) => {
+            if (event === "ci-ready") {
+              setStatus("Игра запущена. Кликните в окно и играйте.");
+            }
+          },
+        });
+      } catch (error) {
+        started = false;
+        startButton.disabled = false;
+        overlay.classList.remove("hidden");
+        setStatus(`Ошибка запуска: ${error.message}`);
+      }
+    }
+
+    startButton.addEventListener("click", startGame);
+    reloadButton.addEventListener("click", () => window.location.reload());
+  </script>
+</body>
+</html>
