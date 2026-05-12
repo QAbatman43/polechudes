@@ -33,14 +33,12 @@
 
   <script>
     const dosRoot = document.getElementById("dos");
-    const JSDOS_KEY_ENTER = 257;
     const gameFiles = [
       "OPENPOLE.EXE",
       "POLE.LIB",
       "POLE.FNT",
       "POLE.OVL",
     ];
-    let skipIntroKeySent = false;
 
     async function loadGameFiles() {
       const initFs = [];
@@ -72,23 +70,6 @@
           kiosk: true,
           backend: "dosboxX",
           backendLocked: true,
-          onEvent: (event, arg) => {
-            if (event !== "ci-ready" || skipIntroKeySent || !arg) {
-              return;
-            }
-
-            skipIntroKeySent = true;
-            setTimeout(() => {
-              try {
-                arg.sendKeyEvent(JSDOS_KEY_ENTER, true);
-                setTimeout(() => {
-                  arg.sendKeyEvent(JSDOS_KEY_ENTER, false);
-                }, 50);
-              } catch (sendError) {
-                console.error("OpenPole auto-enter error:", sendError);
-              }
-            }, 250);
-          },
           noCloud: true,
           noNetworking: true,
           noSideBar: true,
