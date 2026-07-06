@@ -26,6 +26,12 @@
       background: #000;
     }
 
+    #dos .sidebar-slider,
+    #dos [data-fixed-mouse-sensitivity],
+    #dos [data-mouse-capture-overlay] {
+      display: none !important;
+    }
+
   </style>
 </head>
 <body>
@@ -33,6 +39,35 @@
 
   <script>
     const dosRoot = document.getElementById("dos");
+    const fixedMouseSensitivity = 0.01;
+    let dosPlayer = null;
+
+    function lockMouseSensitivity() {
+      dosPlayer?.setMouseSensitivity(fixedMouseSensitivity);
+      dosPlayer?.setMouseCapture(true);
+
+      for (const element of dosRoot.querySelectorAll("div")) {
+        const text = element.textContent?.trim() ?? "";
+
+        if (
+          element.classList.contains("pointer-events-none") &&
+          /захватить мышь|capture mouse/i.test(text)
+        ) {
+          element.dataset.mouseCaptureOverlay = "true";
+        }
+
+        if (element.childElementCount === 0 && /чувствитель|sensitivity/i.test(text)) {
+          element.dataset.fixedMouseSensitivity = "true";
+        }
+      }
+    }
+
+    new MutationObserver(lockMouseSensitivity).observe(dosRoot, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+
     const gameFiles = [
       "OPENPOLE.EXE",
       "POLE.LIB",
@@ -64,10 +99,12 @@
       try {
         const initFs = await loadGameFiles();
 
-        Dos(dosRoot, {
+        dosPlayer = Dos(dosRoot, {
           style: "none",
           autoStart: true,
           kiosk: true,
+          mouseSensitivity: fixedMouseSensitivity,
+          onEvent: lockMouseSensitivity,
           backend: "dosboxX",
           backendLocked: true,
           noCloud: true,
@@ -82,6 +119,11 @@
 memsize=16
 startbanner=false
 fastbioslogo=true
+
+[sdl]
+sensitivity=100
+autolock=true
+mouse_emulation=locked
 
 [cpu]
 cycles=fixed 3000
@@ -99,6 +141,8 @@ OPENPOLE.EXE
           `,
           initFs,
         });
+
+        lockMouseSensitivity();
       } catch (error) {
         console.error("OpenPole boot error:", error);
       }

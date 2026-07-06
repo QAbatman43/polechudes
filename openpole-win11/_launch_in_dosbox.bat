@@ -66,7 +66,11 @@ echo DOSBox: %DOSBOX_EXE%
 echo Host drive: %HOST_DRIVE%
 echo.
 
-"%DOSBOX_EXE%" -c "mount c %HOST_DRIVE%\." -c "c:" -c "%TARGET_EXE%"
+set "MOUSE_SETTING=sdl sensitivity=1"
+echo %DOSBOX_EXE% | findstr /I /C:"DOSBox Staging" >nul
+if not errorlevel 1 set "MOUSE_SETTING=mouse mouse_sensitivity=1"
+
+"%DOSBOX_EXE%" -set "%MOUSE_SETTING%" -c "mount c %HOST_DRIVE%\." -c "c:" -c "%TARGET_EXE%"
 set "RC=%ERRORLEVEL%"
 
 subst %HOST_DRIVE% /d >nul 2>&1
