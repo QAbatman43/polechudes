@@ -30,7 +30,11 @@ function Test-UpperRussianWord {
 
     foreach ($ch in $Text.ToCharArray()) {
         $code = [int][char]$ch
-        if ($code -lt 0x0410 -or $code -gt 0x042F) {
+        $isRussianUpper = $code -ge 0x0410 -and $code -le 0x042F
+        $isLatinUpper = $code -ge 0x41 -and $code -le 0x5A
+        $isDigit = $code -ge 0x30 -and $code -le 0x39
+        $isPunctuation = $code -eq 0x20 -or $code -eq 0x2C -or $code -eq 0x2D -or $code -eq 0x2E
+        if (-not ($isRussianUpper -or $isLatinUpper -or $isDigit -or $isPunctuation)) {
             return $false
         }
     }
@@ -46,11 +50,11 @@ function Test-UpperRussianTheme {
 
     foreach ($ch in $Text.ToCharArray()) {
         $code = [int][char]$ch
-        if ($code -eq 0x20) {
-            continue
-        }
-
-        if ($code -lt 0x0410 -or $code -gt 0x042F) {
+        $isRussianUpper = $code -ge 0x0410 -and $code -le 0x042F
+        $isLatinUpper = $code -ge 0x41 -and $code -le 0x5A
+        $isDigit = $code -ge 0x30 -and $code -le 0x39
+        $isPunctuation = $code -eq 0x20 -or $code -eq 0x2C -or $code -eq 0x2D -or $code -eq 0x2E
+        if (-not ($isRussianUpper -or $isLatinUpper -or $isDigit -or $isPunctuation)) {
             return $false
         }
     }
