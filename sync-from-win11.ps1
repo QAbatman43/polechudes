@@ -6,7 +6,8 @@ $files = @(
     "OPENPOLE.EXE",
     "POLE.LIB",
     "POLE.FNT",
-    "POLE.OVL"
+    "POLE.OVL",
+    "RESTART.BAT"
 )
 
 New-Item -ItemType Directory -Force -Path $targetDir | Out-Null

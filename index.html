@@ -73,6 +73,7 @@
       "POLE.LIB",
       "POLE.FNT",
       "POLE.OVL",
+      "RESTART.BAT",
     ];
 
     async function loadGameFiles() {
@@ -137,7 +138,7 @@ prebuffer=25
 @echo off
 mount c .
 c:
-OPENPOLE.EXE
+RESTART.BAT
           `,
           initFs,
         });
