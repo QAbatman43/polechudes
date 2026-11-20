@@ -7,6 +7,7 @@ if "%~1"=="" (
 )
 
 set "TARGET_EXE=%~1"
+set "LAUNCH_COMMAND=%TARGET_EXE%"
 set "GAME_DIR=%~dp0"
 if "%GAME_DIR:~-1%"=="\" set "GAME_DIR=%GAME_DIR:~0,-1%"
 
@@ -17,6 +18,8 @@ if /I "%TARGET_EXE%"=="OPENPOLE.EXE" (
     call :require_file "POLE.LIB"
     call :require_file "POLE.FNT"
     call :require_file "POLE.OVL"
+    call :require_file "RESTART.BAT"
+    set "LAUNCH_COMMAND=RESTART.BAT"
 ) else if /I "%TARGET_EXE%"=="OVLEDIT.EXE" (
     call :require_file "POLE.OVL"
 )
@@ -70,7 +73,7 @@ set "MOUSE_SETTING=sdl sensitivity=1"
 echo %DOSBOX_EXE% | findstr /I /C:"DOSBox Staging" >nul
 if not errorlevel 1 set "MOUSE_SETTING=mouse mouse_sensitivity=1"
 
-"%DOSBOX_EXE%" -set "%MOUSE_SETTING%" -c "mount c %HOST_DRIVE%\." -c "c:" -c "%TARGET_EXE%"
+"%DOSBOX_EXE%" -set "%MOUSE_SETTING%" -c "mount c %HOST_DRIVE%\." -c "c:" -c "%LAUNCH_COMMAND%"
 set "RC=%ERRORLEVEL%"
 
 subst %HOST_DRIVE% /d >nul 2>&1

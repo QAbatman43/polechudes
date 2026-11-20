@@ -5,6 +5,7 @@ Files already prepared here:
 - OPENPOLE.EXE
 - OVLEDIT.EXE
 - run.bat
+- RESTART.BAT
 - edit-dictionary.bat
 
 What is still missing:
